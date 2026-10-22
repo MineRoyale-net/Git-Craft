@@ -35,6 +35,20 @@ We **strongly recommend** using a **self-hosted Git platform** such as:
 - [Forgejo](https://forgejo.org/)
 - [GitBucket](https://gitbucket.github.io/)
 
+Use a fine-grained personal access token limited to the target repository with only **Contents: Read and write**, and set an expiry date.
+
+---
+
+## 🔗 GitHub Attribution
+
+Push authentication always uses the token you logged in with. To link commits to your GitHub account, also provide the email or noreply address from **GitHub → Settings → Emails**:
+
+```text
+/git login --username=<user> --token=<token> --email=<email>
+```
+
+Use `ID+username@users.noreply.github.com` to keep your real email private. Without `--email`, commits are authored with `username@users.noreply.github.com`, which may not link to your account.
+
 ---
 
 ## ⚙️ Configuration

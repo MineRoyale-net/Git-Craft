@@ -39,13 +39,15 @@ public class GitCredentialDatabaseManager implements AutoCloseable {
                     id IDENTITY PRIMARY KEY,
                     username VARCHAR NOT NULL,
                     token VARCHAR NOT NULL,
-                    salt VARCHAR
+                    salt VARCHAR,
+                    email VARCHAR
                 );
             """);
+            stmt.executeUpdate("ALTER TABLE credentials ADD COLUMN IF NOT EXISTS email VARCHAR");
         }
     }
 
-    public synchronized boolean saveCredentials(String username, String token, boolean withSalt) throws SQLException {
+    public synchronized boolean saveCredentials(String username, String token, String email, boolean withSalt) throws SQLException {
         String salt = withSalt ? generateSalt() : null;
         String tokenToStore = withSalt ? encodeWithSalt(token, salt) : token;
         boolean replaced = false;
@@ -62,12 +64,13 @@ public class GitCredentialDatabaseManager implements AutoCloseable {
         }
 
         try (PreparedStatement ps = connection.prepareStatement("""
-                INSERT INTO credentials (username, token, salt)
-                VALUES (?, ?, ?)
+                INSERT INTO credentials (username, token, salt, email)
+                VALUES (?, ?, ?, ?)
             """)) {
             ps.setString(1, username);
             ps.setString(2, tokenToStore);
             ps.setString(3, salt);
+            ps.setString(4, email);
             ps.executeUpdate();
         }
 
@@ -76,7 +79,7 @@ public class GitCredentialDatabaseManager implements AutoCloseable {
 
     public synchronized String[] getCredentials() throws SQLException {
         try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT username, token, salt FROM credentials LIMIT 1")) {
+             ResultSet rs = stmt.executeQuery("SELECT username, token, salt, email FROM credentials LIMIT 1")) {
             if (!rs.next()) {
                 return null;
             }
@@ -84,10 +87,11 @@ public class GitCredentialDatabaseManager implements AutoCloseable {
             String username = rs.getString("username");
             String token = rs.getString("token");
             String salt = rs.getString("salt");
+            String email = rs.getString("email");
             if (salt != null) {
                 token = decodeWithSalt(token, salt);
             }
-            return new String[]{username, token};
+            return new String[]{username, token, email};
         }
     }
 

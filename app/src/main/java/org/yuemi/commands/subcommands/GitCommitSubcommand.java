@@ -60,7 +60,9 @@ public class GitCommitSubcommand implements SubcommandExecutor {
                 String[] creds = credentialDB.getCredentials();
                 if (creds != null && !creds[0].isBlank()) {
                     authorName = creds[0];
-                    authorEmail = toAuthorEmail(creds[0]);
+                    authorEmail = creds.length > 2 && creds[2] != null && !creds[2].isBlank()
+                            ? creds[2]
+                            : toAuthorEmail(creds[0]);
                 }
             } catch (SQLException e) {
                 plugin.getLogger().log(Level.WARNING, "Could not read Git credentials for commit author", e);
@@ -89,6 +91,6 @@ public class GitCommitSubcommand implements SubcommandExecutor {
     private static String toAuthorEmail(String username) {
         String localPart = username.trim().toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9._-]", "-");
-        return localPart + "@git.local";
+        return localPart + "@users.noreply.github.com";
     }
 }

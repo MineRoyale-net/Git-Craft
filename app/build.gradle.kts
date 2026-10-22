@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.yuemi"
-version = "1.1.0"
+version = "1.1.1"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
