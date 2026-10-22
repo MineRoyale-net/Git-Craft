@@ -16,7 +16,7 @@
 
 ## 💡 Features
 
-- Perform Git actions from in-game: `init`, `add`, `commit`, `push`, `pull`, `fetch`, `remote`, and more.
+- Perform Git actions from in-game: `init`, `add`, `commit`, `push`, `pull`, `fetch`, `branch`, `checkout`, `remote`, and more.
 - Commits and pushes are attributed to the user set with `/git login`.
 - Secure credential storage using **H2 encrypted database** (`CIPHER=AES`).
 - Salted token obfuscation for added protection.

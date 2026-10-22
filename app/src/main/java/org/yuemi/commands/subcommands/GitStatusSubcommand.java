@@ -33,6 +33,7 @@ public class GitStatusSubcommand implements SubcommandExecutor {
 
             try (GitManager git = new GitManager(repoFolder)) {
                 Status status = git.getStatus();
+                sender.sendMessage("§aOn branch §f" + git.getCurrentBranch());
 
                 List<String> changes = new ArrayList<>();
                 status.getAdded().forEach(file -> changes.add("§aStaged: §7" + file));

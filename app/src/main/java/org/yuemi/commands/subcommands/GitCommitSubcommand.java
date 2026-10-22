@@ -80,7 +80,8 @@ public class GitCommitSubcommand implements SubcommandExecutor {
 
             try (GitManager git = new GitManager(repoFolder)) {
                 git.commit(message, authorName, authorEmail);
-                sender.sendMessage("§aCommitted as §f" + authorName + " §a→ §f" + message);
+                sender.sendMessage("§aCommitted on §f" + git.getCurrentBranch() + "§a as §f"
+                        + authorName + " §a→ §f" + message);
             } catch (Exception e) {
                 sender.sendMessage("§cGit commit failed: " + e.getMessage());
                 plugin.getLogger().log(Level.WARNING, "Git commit failed", e);

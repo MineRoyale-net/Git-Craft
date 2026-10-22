@@ -3,6 +3,8 @@ package org.yuemi.commands;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.yuemi.commands.subcommands.GitAddSubcommand;
+import org.yuemi.commands.subcommands.GitBranchSubcommand;
+import org.yuemi.commands.subcommands.GitCheckoutSubcommand;
 import org.yuemi.commands.subcommands.GitCommitSubcommand;
 import org.yuemi.commands.subcommands.GitFetchSubcommand;
 import org.yuemi.commands.subcommands.GitHelpSubcommand;
@@ -30,6 +32,8 @@ public class SubcommandHandler {
 
     public SubcommandHandler(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         register("add", new GitAddSubcommand(plugin));
+        register("branch", new GitBranchSubcommand(plugin));
+        register("checkout", new GitCheckoutSubcommand(plugin));
         register("commit", new GitCommitSubcommand(plugin, credentialDB));
         register("reset", new GitResetSubcommand(plugin));
         register("init", new GitInitSubcommand(plugin));

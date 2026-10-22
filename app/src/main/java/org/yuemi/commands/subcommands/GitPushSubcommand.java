@@ -37,10 +37,11 @@ public class GitPushSubcommand implements SubcommandExecutor {
                     return;
                 }
 
+                String branch;
                 try (GitManager git = new GitManager(repoFolder)) {
-                    git.push(creds[0], creds[1]);
+                    branch = git.push(creds[0], creds[1]);
                 }
-                sender.sendMessage("§aPushed to remote repository as §f" + creds[0] + "§a.");
+                sender.sendMessage("§aPushed branch §f" + branch + "§a to origin as §f" + creds[0] + "§a.");
             } catch (Exception e) {
                 sender.sendMessage("§cGit push failed: " + e.getMessage());
                 plugin.getLogger().log(Level.WARNING, "Git push failed", e);
