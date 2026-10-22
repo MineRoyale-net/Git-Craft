@@ -5,17 +5,16 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 
-import java.io.File;
+import java.util.logging.Level;
 
 public class GitLoginSubcommand implements SubcommandExecutor {
 
     private final JavaPlugin plugin;
     private final GitCredentialDatabaseManager credentialDB;
 
-    public GitLoginSubcommand(JavaPlugin plugin, String filePassword, String dbPassword) {
+    public GitLoginSubcommand(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         this.plugin = plugin;
-        File pluginFolder = plugin.getDataFolder();
-        this.credentialDB = new GitCredentialDatabaseManager(pluginFolder, filePassword, dbPassword);
+        this.credentialDB = credentialDB;
     }
 
     @Override
@@ -40,9 +39,10 @@ public class GitLoginSubcommand implements SubcommandExecutor {
             try {
                 boolean replaced = credentialDB.saveCredentials(username, token, true);
                 sender.sendMessage("§aGit credentials " + (replaced ? "updated" : "saved") + " securely.");
+                sender.sendMessage("§7Commits and pushes will now use §f" + username + "§7.");
             } catch (Exception e) {
                 sender.sendMessage("§cFailed to save credentials: " + e.getMessage());
-                plugin.getLogger().warning("Git login error: " + e.getMessage()); // No token or username in logs
+                plugin.getLogger().log(Level.WARNING, "Git login error", e);
             }
         });
     }

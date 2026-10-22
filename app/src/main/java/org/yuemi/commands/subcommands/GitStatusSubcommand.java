@@ -1,14 +1,16 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.yuemi.git.GitManager;
 import org.eclipse.jgit.api.Status;
-import java.util.ArrayList;
+import org.yuemi.commands.SubcommandExecutor;
+import org.yuemi.git.GitManager;
+
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
 
 public class GitStatusSubcommand implements SubcommandExecutor {
 
@@ -29,20 +31,15 @@ public class GitStatusSubcommand implements SubcommandExecutor {
                 }
             }
 
-            try {
-                GitManager git = new GitManager(repoFolder);
+            try (GitManager git = new GitManager(repoFolder)) {
                 Status status = git.getStatus();
 
                 List<String> changes = new ArrayList<>();
-
-                status.getUncommittedChanges().forEach(file ->
-                        changes.add("§cUnstaged: §7" + file));
-                status.getModified().forEach(file ->
-                        changes.add("§6Modified: §7" + file));
-                status.getAdded().forEach(file ->
-                        changes.add("§aStaged: §7" + file));
-                status.getUntracked().forEach(file ->
-                        changes.add("§fUntracked: §7" + file));
+                status.getAdded().forEach(file -> changes.add("§aStaged: §7" + file));
+                status.getModified().forEach(file -> changes.add("§6Modified: §7" + file));
+                status.getRemoved().forEach(file -> changes.add("§cRemoved: §7" + file));
+                status.getMissing().forEach(file -> changes.add("§cMissing: §7" + file));
+                status.getUntracked().forEach(file -> changes.add("§fUntracked: §7" + file));
 
                 if (changes.isEmpty()) {
                     sender.sendMessage("§aClean working directory.");
@@ -57,10 +54,9 @@ public class GitStatusSubcommand implements SubcommandExecutor {
                 } else {
                     changes.forEach(sender::sendMessage);
                 }
-
             } catch (Exception e) {
                 sender.sendMessage("§cGit status failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git status failed", e);
             }
         });
     }

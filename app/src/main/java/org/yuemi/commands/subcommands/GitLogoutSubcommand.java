@@ -5,16 +5,16 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 
-import java.io.File;
+import java.util.logging.Level;
 
 public class GitLogoutSubcommand implements SubcommandExecutor {
 
     private final JavaPlugin plugin;
     private final GitCredentialDatabaseManager credentialDB;
 
-    public GitLogoutSubcommand(JavaPlugin plugin, String filePassword, String dbPassword) {
+    public GitLogoutSubcommand(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         this.plugin = plugin;
-        this.credentialDB = new GitCredentialDatabaseManager(plugin.getDataFolder(), filePassword, dbPassword);
+        this.credentialDB = credentialDB;
     }
 
     @Override
@@ -25,6 +25,7 @@ public class GitLogoutSubcommand implements SubcommandExecutor {
                 sender.sendMessage(deleted ? "§aLogged out successfully." : "§eNo credentials to delete.");
             } catch (Exception e) {
                 sender.sendMessage("§cFailed to delete credentials: " + e.getMessage());
+                plugin.getLogger().log(Level.WARNING, "Git logout error", e);
             }
         });
     }

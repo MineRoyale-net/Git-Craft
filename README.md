@@ -10,13 +10,14 @@
 
 ---
 
-**Git Craft** is a secure in-game Git command interface for Minecraft (Paper API 1.21.4+), built for developers and server administrators. It allows players to manage Git repositories directly from the game using `/git` commands with stored encrypted credentials.
+**Git Craft** is a secure in-game Git command interface for Minecraft (Paper API 1.21.4+, Java 25), built for developers and server administrators. It allows players to manage Git repositories directly from the game using `/git` commands with stored encrypted credentials.
 
 ---
 
 ## 💡 Features
 
 - Perform Git actions from in-game: `init`, `add`, `commit`, `push`, `pull`, `fetch`, `remote`, and more.
+- Commits and pushes are attributed to the user set with `/git login`.
 - Secure credential storage using **H2 encrypted database** (`CIPHER=AES`).
 - Salted token obfuscation for added protection.
 - Configurable warning system to prevent unsafe usage of public Git hosting.

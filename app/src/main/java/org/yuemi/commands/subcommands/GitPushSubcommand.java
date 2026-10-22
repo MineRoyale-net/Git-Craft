@@ -1,21 +1,22 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
 
 import java.io.File;
+import java.util.logging.Level;
 
 public class GitPushSubcommand implements SubcommandExecutor {
 
     private final JavaPlugin plugin;
     private final GitCredentialDatabaseManager credentialDB;
 
-    public GitPushSubcommand(JavaPlugin plugin, String filePassword, String dbPassword) {
+    public GitPushSubcommand(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         this.plugin = plugin;
-        this.credentialDB = new GitCredentialDatabaseManager(plugin.getDataFolder(), filePassword, dbPassword);
+        this.credentialDB = credentialDB;
     }
 
     @Override
@@ -36,15 +37,13 @@ public class GitPushSubcommand implements SubcommandExecutor {
                     return;
                 }
 
-                String username = creds[0];
-                String token = creds[1];
-
-                GitManager git = new GitManager(repoFolder);
-                git.push(username, token);
-                sender.sendMessage("§aPushed to remote repository successfully.");
+                try (GitManager git = new GitManager(repoFolder)) {
+                    git.push(creds[0], creds[1]);
+                }
+                sender.sendMessage("§aPushed to remote repository as §f" + creds[0] + "§a.");
             } catch (Exception e) {
                 sender.sendMessage("§cGit push failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git push failed", e);
             }
         });
     }

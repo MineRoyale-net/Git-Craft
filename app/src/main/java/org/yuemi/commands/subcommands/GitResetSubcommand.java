@@ -1,12 +1,13 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.yuemi.git.GitManager;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.yuemi.commands.SubcommandExecutor;
+import org.yuemi.git.GitManager;
 
 import java.io.File;
+import java.util.logging.Level;
 
 public class GitResetSubcommand implements SubcommandExecutor {
 
@@ -19,36 +20,34 @@ public class GitResetSubcommand implements SubcommandExecutor {
     @Override
     public void execute(CommandSender sender, String[] args) {
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-            File repoFolder = new File("."); // Default path
-            ResetType resetType = ResetType.MIXED; // default is soft reset (unstage)
+            File repoFolder = new File(".");
+            String fileToReset = null;
+            boolean hard = false;
 
-            if (args.length >= 1 && args[0].startsWith("--path=")) {
-                String path = args[0].substring("--path=".length());
-                repoFolder = new File(path);
+            for (String arg : args) {
+                if (arg.equalsIgnoreCase("--hard")) {
+                    hard = true;
+                } else if (arg.startsWith("--path=")) {
+                    repoFolder = new File(arg.substring("--path=".length()));
+                } else if (!arg.startsWith("--")) {
+                    fileToReset = arg;
+                }
             }
 
-            try {
-                GitManager git = new GitManager(repoFolder);
-
-                if (args.length >= 1 && args[0].equalsIgnoreCase("--hard")) {
-                    resetType = ResetType.HARD;
-                    git.reset(resetType);
+            try (GitManager git = new GitManager(repoFolder)) {
+                if (hard) {
+                    git.reset(ResetType.HARD);
                     sender.sendMessage("§cHard reset performed.");
-                    return;
+                } else if (fileToReset != null) {
+                    git.resetFile(fileToReset);
+                    sender.sendMessage("§aUnstaged file: §f" + fileToReset);
+                } else {
+                    git.reset(ResetType.MIXED);
+                    sender.sendMessage("§aReset staged changes.");
                 }
-
-                if (args.length >= 1 && !args[0].startsWith("--")) {
-                    String file = args[0];
-                    git.resetFile(file);
-                    sender.sendMessage("§aUnstaged file: §f" + file);
-                    return;
-                }
-
-                git.reset(resetType);
-                sender.sendMessage("§aReset staged changes.");
             } catch (Exception e) {
                 sender.sendMessage("§cGit reset failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git reset failed", e);
             }
         });
     }

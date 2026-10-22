@@ -1,21 +1,22 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
 
 import java.io.File;
+import java.util.logging.Level;
 
 public class GitPullSubcommand implements SubcommandExecutor {
 
     private final JavaPlugin plugin;
     private final GitCredentialDatabaseManager credentialDB;
 
-    public GitPullSubcommand(JavaPlugin plugin, String filePassword, String dbPassword) {
+    public GitPullSubcommand(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         this.plugin = plugin;
-        this.credentialDB = new GitCredentialDatabaseManager(plugin.getDataFolder(), filePassword, dbPassword);
+        this.credentialDB = credentialDB;
     }
 
     @Override
@@ -36,15 +37,13 @@ public class GitPullSubcommand implements SubcommandExecutor {
                     return;
                 }
 
-                String username = creds[0];
-                String token = creds[1];
-
-                GitManager git = new GitManager(repoFolder);
-                git.pull(username, token);
+                try (GitManager git = new GitManager(repoFolder)) {
+                    git.pull(creds[0], creds[1]);
+                }
                 sender.sendMessage("§aPulled and merged from origin.");
             } catch (Exception e) {
                 sender.sendMessage("§cGit pull failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git pull failed", e);
             }
         });
     }

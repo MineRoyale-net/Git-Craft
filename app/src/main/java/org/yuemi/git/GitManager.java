@@ -1,20 +1,20 @@
 package org.yuemi.git;
 
-import java.util.List;
-import java.util.ArrayList;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.eclipse.jgit.api.AddCommand;
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.transport.URIish;
+import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
+
+import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
-import org.eclipse.jgit.api.ResetCommand.ResetType;
-import org.eclipse.jgit.api.Status;
-import org.eclipse.jgit.api.AddCommand;
-import org.bukkit.plugin.java.JavaPlugin;
+import java.util.List;
 
-import java.io.File;
-
-public class GitManager {
+public class GitManager implements AutoCloseable {
 
     private final File repoDir;
     private Git git;
@@ -75,9 +75,11 @@ public class GitManager {
                 .call();
     }
 
+    @Override
     public void close() {
         if (git != null) {
             git.close();
+            git = null;
         }
     }
 
@@ -104,43 +106,41 @@ public class GitManager {
         }
     }
 
-
     public void addRemote(String url) throws Exception {
         getOrOpenGit().remoteAdd()
-            .setName("origin")
-            .setUri(new org.eclipse.jgit.transport.URIish(url))
-            .call();
+                .setName("origin")
+                .setUri(new URIish(url))
+                .call();
     }
 
     public void setRemoteUrl(String url) throws Exception {
         getOrOpenGit().remoteSetUrl()
-            .setRemoteName("origin")
-            .setRemoteUri(new org.eclipse.jgit.transport.URIish(url))
-            .call();
+                .setRemoteName("origin")
+                .setRemoteUri(new URIish(url))
+                .call();
     }
 
     public void removeRemote() throws Exception {
         getOrOpenGit().remoteRemove()
-            .setRemoteName("origin")
-            .call();
+                .setRemoteName("origin")
+                .call();
     }
 
     public void fetch(String username, String token) throws Exception {
         getOrOpenGit()
-            .fetch()
-            .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
-            .call();
+                .fetch()
+                .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
+                .call();
     }
 
     public void pull(String username, String token) throws Exception {
         getOrOpenGit()
-            .pull()
-            .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
-            .call();
+                .pull()
+                .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
+                .call();
     }
 
     public Status getStatus() throws Exception {
         return getOrOpenGit().status().call();
     }
-
 }

@@ -1,11 +1,12 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
 import java.io.File;
+import java.util.logging.Level;
 
 public class GitRemoteSubcommand implements SubcommandExecutor {
 
@@ -37,8 +38,6 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
             }
 
             try {
-                GitManager git = new GitManager(repoFolder);
-
                 boolean allowUnsafe = plugin.getConfig().getBoolean("disable-unsafe-warning", false);
 
                 if ((mode.equals("add") || mode.equals("set")) && url != null) {
@@ -49,20 +48,22 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
                     }
                 }
 
-                switch (mode) {
-                    case "add" -> {
-                        if (url == null) throw new IllegalArgumentException("Missing --url");
-                        git.addRemote(url);
-                        sender.sendMessage("§aAdded remote origin: " + url);
-                    }
-                    case "set" -> {
-                        if (url == null) throw new IllegalArgumentException("Missing --url");
-                        git.setRemoteUrl(url);
-                        sender.sendMessage("§aUpdated remote origin URL to: " + url);
-                    }
-                    case "remove" -> {
-                        git.removeRemote();
-                        sender.sendMessage("§aRemoved remote origin.");
+                try (GitManager git = new GitManager(repoFolder)) {
+                    switch (mode) {
+                        case "add" -> {
+                            if (url == null) throw new IllegalArgumentException("Missing --url");
+                            git.addRemote(url);
+                            sender.sendMessage("§aAdded remote origin: " + url);
+                        }
+                        case "set" -> {
+                            if (url == null) throw new IllegalArgumentException("Missing --url");
+                            git.setRemoteUrl(url);
+                            sender.sendMessage("§aUpdated remote origin URL to: " + url);
+                        }
+                        case "remove" -> {
+                            git.removeRemote();
+                            sender.sendMessage("§aRemoved remote origin.");
+                        }
                     }
                 }
 
@@ -70,10 +71,9 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
                     sender.sendMessage("§eWarning: Using public git hosts is discouraged.");
                     sender.sendMessage("§7Please use a self-hosted alternative like §fGitea§7, §fGogs§7, or §fForgejo§7.");
                 }
-
             } catch (Exception e) {
                 sender.sendMessage("§cGit remote failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git remote failed", e);
             }
         });
     }

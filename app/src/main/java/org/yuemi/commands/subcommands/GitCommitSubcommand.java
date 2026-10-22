@@ -1,19 +1,25 @@
 package org.yuemi.commands.subcommands;
 
-import org.yuemi.commands.SubcommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.SubcommandExecutor;
+import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
 
 import java.io.File;
+import java.sql.SQLException;
+import java.util.Locale;
+import java.util.logging.Level;
 
 public class GitCommitSubcommand implements SubcommandExecutor {
 
     private final JavaPlugin plugin;
+    private final GitCredentialDatabaseManager credentialDB;
 
-    public GitCommitSubcommand(JavaPlugin plugin) {
+    public GitCommitSubcommand(JavaPlugin plugin, GitCredentialDatabaseManager credentialDB) {
         this.plugin = plugin;
+        this.credentialDB = credentialDB;
     }
 
     @Override
@@ -48,24 +54,41 @@ public class GitCommitSubcommand implements SubcommandExecutor {
                 return;
             }
 
-            String authorName;
-            String authorEmail;
-            if (sender instanceof Player player) {
-                authorName = player.getName();
-                authorEmail = player.getName().toLowerCase() + "@server.local";
-            } else {
-                authorName = "Console";
-                authorEmail = "console@localhost";
+            String authorName = null;
+            String authorEmail = null;
+            try {
+                String[] creds = credentialDB.getCredentials();
+                if (creds != null && !creds[0].isBlank()) {
+                    authorName = creds[0];
+                    authorEmail = toAuthorEmail(creds[0]);
+                }
+            } catch (SQLException e) {
+                plugin.getLogger().log(Level.WARNING, "Could not read Git credentials for commit author", e);
             }
 
-            try {
-                GitManager git = new GitManager(repoFolder);
+            if (authorName == null) {
+                if (sender instanceof Player player) {
+                    authorName = player.getName();
+                    authorEmail = authorName.toLowerCase(Locale.ROOT) + "@server.local";
+                } else {
+                    authorName = "Console";
+                    authorEmail = "console@localhost";
+                }
+            }
+
+            try (GitManager git = new GitManager(repoFolder)) {
                 git.commit(message, authorName, authorEmail);
                 sender.sendMessage("§aCommitted as §f" + authorName + " §a→ §f" + message);
             } catch (Exception e) {
                 sender.sendMessage("§cGit commit failed: " + e.getMessage());
-                e.printStackTrace();
+                plugin.getLogger().log(Level.WARNING, "Git commit failed", e);
             }
         });
+    }
+
+    private static String toAuthorEmail(String username) {
+        String localPart = username.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9._-]", "-");
+        return localPart + "@git.local";
     }
 }
