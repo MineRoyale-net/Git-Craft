@@ -20,7 +20,7 @@ public class App extends JavaPlugin {
             H2PasswordProvider provider = new H2PasswordProvider(getDataFolder());
             String[] passwords = provider.getOrGeneratePasswords();
 
-            credentialDB = new GitCredentialDatabaseManager(getDataFolder(), passwords[0], passwords[1]);
+            credentialDB = new GitCredentialDatabaseManager(getDataFolder(), passwords[0], passwords[1], getLogger());
             new CommandRegistrar(this, credentialDB).registerAll();
         } catch (Exception e) {
             getLogger().log(Level.SEVERE, "Failed to initialize Git Craft", e);
