@@ -2,6 +2,7 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.eclipse.jgit.api.MergeResult;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
@@ -37,10 +38,15 @@ public class GitPullSubcommand implements SubcommandExecutor {
                     return;
                 }
 
+                MergeResult.MergeStatus status;
                 try (GitManager git = new GitManager(repoFolder)) {
-                    git.pull(creds[0], creds[1]);
+                    status = git.pull(creds[0], creds[1]);
                 }
-                sender.sendMessage("§aPulled and merged from origin.");
+                if (status == MergeResult.MergeStatus.ALREADY_UP_TO_DATE) {
+                    sender.sendMessage("§aAlready up to date with origin.");
+                } else {
+                    sender.sendMessage("§aPulled and merged from origin (" + status + ").");
+                }
             } catch (Exception e) {
                 sender.sendMessage("§cGit pull failed: " + e.getMessage());
                 plugin.getLogger().log(Level.WARNING, "Git pull failed", e);

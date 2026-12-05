@@ -6,6 +6,7 @@ import org.eclipse.jgit.api.CheckoutCommand;
 import org.eclipse.jgit.api.CreateBranchCommand;
 import org.eclipse.jgit.api.CreateBranchCommand.SetupUpstreamMode;
 import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.MergeResult;
 import org.eclipse.jgit.api.ListBranchCommand;
 import org.eclipse.jgit.api.ListBranchCommand.ListMode;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
@@ -24,9 +25,13 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class GitManager implements AutoCloseable {
+
+    private static final String ORIGIN_FETCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*";
 
     private final File repoDir;
     private Git git;
@@ -78,7 +83,7 @@ public class GitManager implements AutoCloseable {
         Git git = getOrOpenGit();
         Repository repository = git.getRepository();
         String fullBranch = repository.getFullBranch();
-        if (!fullBranch.startsWith(Constants.R_HEADS)) {
+        if (fullBranch == null || !fullBranch.startsWith(Constants.R_HEADS)) {
             throw new IllegalStateException("Cannot push from a detached HEAD. Check out a branch first.");
         }
 
@@ -91,7 +96,8 @@ public class GitManager implements AutoCloseable {
         for (PushResult result : results) {
             for (RemoteRefUpdate update : result.getRemoteUpdates()) {
                 if (update.getStatus() == RemoteRefUpdate.Status.REJECTED_NONFASTFORWARD) {
-                    throw new IllegalStateException("Push rejected (non-fast-forward). Pull the latest changes first.");
+                    throw new IllegalStateException("Push rejected (non-fast-forward). Run /git pull to merge remote "
+                            + "changes, resolve any conflicts, then retry /git push.");
                 }
                 if (update.getStatus() == RemoteRefUpdate.Status.REJECTED_REMOTE_CHANGED
                         || update.getStatus() == RemoteRefUpdate.Status.REJECTED_OTHER_REASON) {
@@ -243,17 +249,16 @@ public class GitManager implements AutoCloseable {
                 .setName(Constants.DEFAULT_REMOTE_NAME)
                 .setUri(new URIish(url))
                 .call();
-        StoredConfig config = git.getRepository().getConfig();
-        config.setString("remote", Constants.DEFAULT_REMOTE_NAME, "fetch",
-                "+refs/heads/*:refs/remotes/" + Constants.DEFAULT_REMOTE_NAME + "/*");
-        config.save();
+        ensureRemoteFetchRefspec(git, Constants.DEFAULT_REMOTE_NAME);
     }
 
     public void setRemoteUrl(String url) throws Exception {
-        getOrOpenGit().remoteSetUrl()
+        Git git = getOrOpenGit();
+        git.remoteSetUrl()
                 .setRemoteName("origin")
                 .setRemoteUri(new URIish(url))
                 .call();
+        ensureRemoteFetchRefspec(git, Constants.DEFAULT_REMOTE_NAME);
     }
 
     public void removeRemote() throws Exception {
@@ -263,19 +268,84 @@ public class GitManager implements AutoCloseable {
     }
 
     public void fetch(String username, String token) throws Exception {
-        getOrOpenGit()
+        Git git = getOrOpenGit();
+        ensureRemoteFetchRefspec(git, Constants.DEFAULT_REMOTE_NAME);
+        git
                 .fetch()
                 .setRemote(Constants.DEFAULT_REMOTE_NAME)
-                .setRefSpecs(new RefSpec("+refs/heads/*:refs/remotes/" + Constants.DEFAULT_REMOTE_NAME + "/*"))
+                .setRefSpecs(new RefSpec(ORIGIN_FETCH_REFSPEC))
                 .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
                 .call();
     }
 
-    public void pull(String username, String token) throws Exception {
-        getOrOpenGit()
-                .pull()
+    public MergeResult.MergeStatus pull(String username, String token) throws Exception {
+        Git git = getOrOpenGit();
+        Repository repository = git.getRepository();
+        String fullBranch = repository.getFullBranch();
+        if (fullBranch == null || !fullBranch.startsWith(Constants.R_HEADS)) {
+            throw new IllegalStateException("Cannot pull from a detached HEAD. Check out a branch first.");
+        }
+
+        String branch = Repository.shortenRefName(fullBranch);
+        StoredConfig config = repository.getConfig();
+        String remote = config.getString("branch", branch, "remote");
+        if (remote == null || remote.isBlank()) {
+            remote = Constants.DEFAULT_REMOTE_NAME;
+        }
+        if (config.getString("remote", remote, "url") == null) {
+            throw new IllegalStateException("Remote '" + remote + "' is not configured.");
+        }
+
+        ensureRemoteFetchRefspec(git, remote);
+        git.fetch()
+                .setRemote(remote)
+                .setRefSpecs(new RefSpec("+refs/heads/*:refs/remotes/" + remote + "/*"))
                 .setCredentialsProvider(new UsernamePasswordCredentialsProvider(username, token))
                 .call();
+
+        String mergeRef = config.getString("branch", branch, "merge");
+        if (mergeRef == null || mergeRef.isBlank()) {
+            // Older repositories may have an origin URL but no branch tracking settings.
+            // Prefer the remote branch with the same name; never guess another branch.
+            mergeRef = Constants.R_HEADS + branch;
+        }
+        if (!mergeRef.startsWith(Constants.R_HEADS)) {
+            throw new IllegalStateException("The configured upstream is not a remote branch: " + mergeRef);
+        }
+
+        String remoteBranch = mergeRef.substring(Constants.R_HEADS.length());
+        String trackingRefName = Constants.R_REMOTES + remote + "/" + remoteBranch;
+        org.eclipse.jgit.lib.Ref trackingRef = repository.exactRef(trackingRefName);
+        if (trackingRef == null) {
+            throw new IllegalStateException("Remote branch '" + remote + "/" + remoteBranch
+                    + "' was not found. Check the branch name and remote URL.");
+        }
+
+        // Persist the inferred upstream so subsequent pulls and pushes use the same branch.
+        config.setString("branch", branch, "remote", remote);
+        config.setString("branch", branch, "merge", mergeRef);
+        config.save();
+
+        MergeResult result = git.merge().include(trackingRef).call();
+        if (!result.getMergeStatus().isSuccessful()) {
+            throw new IllegalStateException("Could not merge " + remote + "/" + remoteBranch
+                    + " into " + branch + " (" + result.getMergeStatus()
+                    + "). Resolve the conflicts before pushing.");
+        }
+        return result.getMergeStatus();
+    }
+
+    private void ensureRemoteFetchRefspec(Git git, String remote) throws Exception {
+        StoredConfig config = git.getRepository().getConfig();
+        String expectedRefspec = "+refs/heads/*:refs/remotes/" + remote + "/*";
+        List<String> refspecs = new ArrayList<>(Arrays.asList(config.getStringList("remote", remote, "fetch")));
+        boolean fetchesRemoteBranches = refspecs.stream()
+                .anyMatch(refspec -> refspec.contains("refs/heads/*:refs/remotes/" + remote + "/"));
+        if (!fetchesRemoteBranches) {
+            refspecs.add(expectedRefspec);
+            config.setStringList("remote", remote, "fetch", refspecs);
+            config.save();
+        }
     }
 
     public Status getStatus() throws Exception {
