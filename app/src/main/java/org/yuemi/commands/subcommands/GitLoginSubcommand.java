@@ -2,6 +2,7 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 
@@ -53,8 +54,7 @@ public class GitLoginSubcommand implements SubcommandExecutor {
                     sender.sendMessage("§7Commit author: §f" + username + " <" + email + ">");
                 }
             } catch (Exception e) {
-                sender.sendMessage("§cFailed to save credentials: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git login error", e);
+                GitCommandErrors.report(plugin, sender, "login", e);
             }
         });
     }

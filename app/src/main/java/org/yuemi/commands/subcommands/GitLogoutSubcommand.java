@@ -2,10 +2,9 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
-
-import java.util.logging.Level;
 
 public class GitLogoutSubcommand implements SubcommandExecutor {
 
@@ -24,8 +23,7 @@ public class GitLogoutSubcommand implements SubcommandExecutor {
                 boolean deleted = credentialDB.deleteCredentials();
                 sender.sendMessage(deleted ? "§aLogged out successfully." : "§eNo credentials to delete.");
             } catch (Exception e) {
-                sender.sendMessage("§cFailed to delete credentials: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git logout error", e);
+                GitCommandErrors.report(plugin, sender, "logout", e);
             }
         });
     }

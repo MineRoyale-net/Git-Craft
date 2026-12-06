@@ -2,6 +2,7 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -36,6 +37,7 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
                     mode = "remove";
                 }
             }
+            File selectedRepo = repoFolder;
 
             try {
                 boolean allowUnsafe = plugin.getConfig().getBoolean("disable-unsafe-warning", false);
@@ -48,7 +50,7 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
                     }
                 }
 
-                try (GitManager git = new GitManager(repoFolder)) {
+                try (GitManager git = new GitManager(selectedRepo)) {
                     switch (mode) {
                         case "add" -> {
                             if (url == null) throw new IllegalArgumentException("Missing --url");
@@ -72,8 +74,7 @@ public class GitRemoteSubcommand implements SubcommandExecutor {
                     sender.sendMessage("§7Please use a self-hosted alternative like §fGitea§7, §fGogs§7, or §fForgejo§7.");
                 }
             } catch (Exception e) {
-                sender.sendMessage("§cGit remote failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git remote failed", e);
+                GitCommandErrors.report(plugin, sender, "remote", e);
             }
         });
     }

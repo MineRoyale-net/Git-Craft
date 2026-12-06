@@ -2,12 +2,12 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
 
 import java.io.File;
-import java.util.logging.Level;
 
 public class GitPushSubcommand implements SubcommandExecutor {
 
@@ -29,6 +29,7 @@ public class GitPushSubcommand implements SubcommandExecutor {
                     repoFolder = new File(arg.substring("--path=".length()));
                 }
             }
+            File selectedRepo = repoFolder;
 
             try {
                 String[] creds = credentialDB.getCredentials();
@@ -38,13 +39,12 @@ public class GitPushSubcommand implements SubcommandExecutor {
                 }
 
                 String branch;
-                try (GitManager git = new GitManager(repoFolder)) {
+                try (GitManager git = new GitManager(selectedRepo)) {
                     branch = git.push(creds[0], creds[1]);
                 }
                 sender.sendMessage("§aPushed branch §f" + branch + "§a to origin as §f" + creds[0] + "§a.");
             } catch (Exception e) {
-                sender.sendMessage("§cGit push failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git push failed", e);
+                GitCommandErrors.report(plugin, sender, "push", e);
             }
         });
     }

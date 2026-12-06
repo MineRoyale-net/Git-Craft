@@ -2,6 +2,7 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
@@ -29,6 +30,7 @@ public class GitFetchSubcommand implements SubcommandExecutor {
                     repoFolder = new File(arg.substring("--path=".length()));
                 }
             }
+            File selectedRepo = repoFolder;
 
             try {
                 String[] creds = credentialDB.getCredentials();
@@ -37,13 +39,12 @@ public class GitFetchSubcommand implements SubcommandExecutor {
                     return;
                 }
 
-                try (GitManager git = new GitManager(repoFolder)) {
+                try (GitManager git = new GitManager(selectedRepo)) {
                     git.fetch(creds[0], creds[1]);
                 }
                 sender.sendMessage("§aFetched remote updates.");
             } catch (Exception e) {
-                sender.sendMessage("§cGit fetch failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git fetch failed", e);
+                GitCommandErrors.report(plugin, sender, "fetch", e);
             }
         });
     }

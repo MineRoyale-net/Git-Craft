@@ -30,6 +30,7 @@ public class GitHelpSubcommand implements SubcommandExecutor {
         sender.sendMessage("§a/git fetch §7[--path=<dir>] §8→ Uses stored credentials");
         sender.sendMessage("§a/git pull §7[--path=<dir>] §8→ Uses stored credentials");
         sender.sendMessage("§a/git push §7[--path=<dir>] §8→ Pushes as the logged-in Git user");
+        sender.sendMessage("§7If pull reports conflicts, edit each file and run §f/git add <file>§7 for each one, then commit and push.");
         sender.sendMessage("§a/git login --username=<u> --token=<t> [--email=<e>] §8→ Stores credentials securely");
         sender.sendMessage("§a/git whoami §8→ Shows stored username");
         sender.sendMessage("§a/git logout §8→ Deletes stored credentials");

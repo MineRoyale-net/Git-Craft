@@ -2,6 +2,7 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -25,13 +26,13 @@ public class GitInitSubcommand implements SubcommandExecutor {
                     repoFolder = new File(arg.substring("--path=".length()));
                 }
             }
+            File selectedRepo = repoFolder;
 
-            try (GitManager git = new GitManager(repoFolder)) {
+            try (GitManager git = new GitManager(selectedRepo)) {
                 git.initRepo(plugin);
-                sender.sendMessage("§aInitialized Git repository at: §f" + repoFolder.getAbsolutePath());
+                sender.sendMessage("§aInitialized Git repository at: §f" + selectedRepo.getAbsolutePath());
             } catch (Exception e) {
-                sender.sendMessage("§cGit init failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git init failed", e);
+                GitCommandErrors.report(plugin, sender, "init", e);
             }
         });
     }

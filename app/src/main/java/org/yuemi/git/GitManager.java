@@ -82,6 +82,11 @@ public class GitManager implements AutoCloseable {
     public String push(String username, String token) throws Exception {
         Git git = getOrOpenGit();
         Repository repository = git.getRepository();
+        List<String> conflicts = getConflictingFiles();
+        if (!conflicts.isEmpty()) {
+            throw new IllegalStateException("Cannot push while merge conflicts remain: "
+                    + String.join(", ", conflicts));
+        }
         String fullBranch = repository.getFullBranch();
         if (fullBranch == null || !fullBranch.startsWith(Constants.R_HEADS)) {
             throw new IllegalStateException("Cannot push from a detached HEAD. Check out a branch first.");
@@ -95,13 +100,15 @@ public class GitManager implements AutoCloseable {
 
         for (PushResult result : results) {
             for (RemoteRefUpdate update : result.getRemoteUpdates()) {
-                if (update.getStatus() == RemoteRefUpdate.Status.REJECTED_NONFASTFORWARD) {
-                    throw new IllegalStateException("Push rejected (non-fast-forward). Run /git pull to merge remote "
-                            + "changes, resolve any conflicts, then retry /git push.");
-                }
-                if (update.getStatus() == RemoteRefUpdate.Status.REJECTED_REMOTE_CHANGED
-                        || update.getStatus() == RemoteRefUpdate.Status.REJECTED_OTHER_REASON) {
-                    throw new IllegalStateException("Push rejected: " + update.getMessage());
+                RemoteRefUpdate.Status status = update.getStatus();
+                if (status != RemoteRefUpdate.Status.OK && status != RemoteRefUpdate.Status.UP_TO_DATE) {
+                    if (status == RemoteRefUpdate.Status.REJECTED_NONFASTFORWARD) {
+                        throw new IllegalStateException("Push rejected: the remote branch has commits you do not have. "
+                                + "Run /git pull, resolve any listed conflicts, commit the merge, then retry /git push.");
+                    }
+                    String reason = update.getMessage();
+                    throw new IllegalStateException("Push rejected (" + status + ")"
+                            + (reason == null || reason.isBlank() ? "." : ": " + reason));
                 }
             }
         }
@@ -281,6 +288,14 @@ public class GitManager implements AutoCloseable {
     public MergeResult.MergeStatus pull(String username, String token) throws Exception {
         Git git = getOrOpenGit();
         Repository repository = git.getRepository();
+        org.eclipse.jgit.lib.RepositoryState repositoryState = repository.getRepositoryState();
+        if (repositoryState == org.eclipse.jgit.lib.RepositoryState.MERGING
+                || repositoryState == org.eclipse.jgit.lib.RepositoryState.MERGING_RESOLVED) {
+            List<String> conflicts = getConflictingFiles();
+            String details = conflicts.isEmpty() ? "" : " Conflicted files: " + String.join(", ", conflicts);
+            throw new IllegalStateException("A merge is already in progress." + details
+                    + " Resolve the conflicts and commit, or run /git merge --abort.");
+        }
         String fullBranch = repository.getFullBranch();
         if (fullBranch == null || !fullBranch.startsWith(Constants.R_HEADS)) {
             throw new IllegalStateException("Cannot pull from a detached HEAD. Check out a branch first.");
@@ -327,12 +342,18 @@ public class GitManager implements AutoCloseable {
         config.save();
 
         MergeResult result = git.merge().include(trackingRef).call();
+        if (result.getMergeStatus() == MergeResult.MergeStatus.CONFLICTING) {
+            return result.getMergeStatus();
+        }
         if (!result.getMergeStatus().isSuccessful()) {
             throw new IllegalStateException("Could not merge " + remote + "/" + remoteBranch
-                    + " into " + branch + " (" + result.getMergeStatus()
-                    + "). Resolve the conflicts before pushing.");
+                    + " into " + branch + " (" + result.getMergeStatus() + ").");
         }
         return result.getMergeStatus();
+    }
+
+    public List<String> getConflictingFiles() throws Exception {
+        return new ArrayList<>(getOrOpenGit().status().call().getConflicting());
     }
 
     private void ensureRemoteFetchRefspec(Git git, String remote) throws Exception {

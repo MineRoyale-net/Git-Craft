@@ -3,6 +3,7 @@ package org.yuemi.commands.subcommands;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
 import org.yuemi.git.GitManager;
@@ -54,6 +55,9 @@ public class GitCommitSubcommand implements SubcommandExecutor {
                 return;
             }
 
+            File selectedRepo = repoFolder;
+            String commitMessage = message;
+
             String authorName = null;
             String authorEmail = null;
             try {
@@ -65,7 +69,8 @@ public class GitCommitSubcommand implements SubcommandExecutor {
                             : toAuthorEmail(creds[0]);
                 }
             } catch (SQLException e) {
-                plugin.getLogger().log(Level.WARNING, "Could not read Git credentials for commit author", e);
+                plugin.getLogger().warning("Could not read Git credentials for commit author: "
+                        + GitCommandErrors.friendlyMessage(e));
             }
 
             if (authorName == null) {
@@ -78,13 +83,12 @@ public class GitCommitSubcommand implements SubcommandExecutor {
                 }
             }
 
-            try (GitManager git = new GitManager(repoFolder)) {
-                git.commit(message, authorName, authorEmail);
+            try (GitManager git = new GitManager(selectedRepo)) {
+                git.commit(commitMessage, authorName, authorEmail);
                 sender.sendMessage("§aCommitted on §f" + git.getCurrentBranch() + "§a as §f"
-                        + authorName + " §a→ §f" + message);
+                        + authorName + " §a→ §f" + commitMessage);
             } catch (Exception e) {
-                sender.sendMessage("§cGit commit failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git commit failed", e);
+                GitCommandErrors.report(plugin, sender, "commit", e);
             }
         });
     }

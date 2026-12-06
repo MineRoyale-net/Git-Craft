@@ -8,6 +8,7 @@ import org.eclipse.jgit.api.errors.NotMergedException;
 import org.eclipse.jgit.api.errors.RefAlreadyExistsException;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.Ref;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -54,13 +55,14 @@ public class GitBranchSubcommand implements SubcommandExecutor {
                     names.add(arg);
                 }
             }
+            File selectedRepo = repoFolder;
 
             if (delete && (all || remoteOnly)) {
                 sendUsage(sender);
                 return;
             }
 
-            try (GitManager git = new GitManager(repoFolder)) {
+            try (GitManager git = new GitManager(selectedRepo)) {
                 if (delete) {
                     if (names.isEmpty()) {
                         sendUsage(sender);
@@ -81,8 +83,7 @@ public class GitBranchSubcommand implements SubcommandExecutor {
 
                 listBranches(sender, git, all, remoteOnly);
             } catch (Exception e) {
-                sender.sendMessage("§cGit branch failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git branch failed", e);
+                GitCommandErrors.report(plugin, sender, "branch", e);
             }
         });
     }
@@ -98,8 +99,7 @@ public class GitBranchSubcommand implements SubcommandExecutor {
                 sender.sendMessage("§cBranch §f" + name
                         + "§c is not fully merged. Use §f/git branch -D " + name + "§c to force delete.");
             } catch (Exception e) {
-                sender.sendMessage("§cCould not delete branch §f" + name + "§c: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git branch delete failed for " + name, e);
+                GitCommandErrors.report(plugin, sender, "branch delete", e);
             }
         }
     }
@@ -111,8 +111,7 @@ public class GitBranchSubcommand implements SubcommandExecutor {
         } catch (RefAlreadyExistsException e) {
             sender.sendMessage("§cBranch already exists: §f" + name);
         } catch (Exception e) {
-            sender.sendMessage("§cCould not create branch §f" + name + "§c: " + e.getMessage());
-            plugin.getLogger().log(Level.WARNING, "Git branch create failed", e);
+            GitCommandErrors.report(plugin, sender, "branch create", e);
         }
     }
 

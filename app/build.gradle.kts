@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.yuemi"
-version = "1.1.4"
+version = "1.1.5"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -25,6 +25,7 @@ dependencies {
     implementation("org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r")
     implementation("com.h2database:h2:2.5.252")
     implementation("org.bstats:bstats-bukkit:3.2.1")
+    testImplementation(libs.junit)
 }
 
 // Disable default JAR task

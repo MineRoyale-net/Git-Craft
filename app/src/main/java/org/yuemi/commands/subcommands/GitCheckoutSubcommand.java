@@ -4,6 +4,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.eclipse.jgit.api.errors.CheckoutConflictException;
 import org.eclipse.jgit.api.errors.RefNotFoundException;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -45,6 +46,7 @@ public class GitCheckoutSubcommand implements SubcommandExecutor {
                     names.add(arg);
                 }
             }
+            File selectedRepo = repoFolder;
 
             if (names.isEmpty() || names.size() > 2 || (!create && names.size() > 1)) {
                 sendUsage(sender);
@@ -54,7 +56,7 @@ public class GitCheckoutSubcommand implements SubcommandExecutor {
             String branch = names.get(0);
             String startPoint = names.size() == 2 ? names.get(1) : null;
 
-            try (GitManager git = new GitManager(repoFolder)) {
+            try (GitManager git = new GitManager(selectedRepo)) {
                 if (create) {
                     git.createAndCheckout(branch, startPoint);
                     sender.sendMessage("§aCreated and switched to branch §f" + branch + "§a.");
@@ -74,8 +76,7 @@ public class GitCheckoutSubcommand implements SubcommandExecutor {
             } catch (RefNotFoundException | IllegalArgumentException e) {
                 sender.sendMessage("§c" + e.getMessage());
             } catch (Exception e) {
-                sender.sendMessage("§cGit checkout failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git checkout failed", e);
+                GitCommandErrors.report(plugin, sender, "checkout", e);
             }
         });
     }

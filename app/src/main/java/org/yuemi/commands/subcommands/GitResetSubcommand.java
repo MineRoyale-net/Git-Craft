@@ -3,6 +3,7 @@ package org.yuemi.commands.subcommands;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.eclipse.jgit.api.ResetCommand.ResetType;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -33,8 +34,9 @@ public class GitResetSubcommand implements SubcommandExecutor {
                     fileToReset = arg;
                 }
             }
+            File selectedRepo = repoFolder;
 
-            try (GitManager git = new GitManager(repoFolder)) {
+            try (GitManager git = new GitManager(selectedRepo)) {
                 if (hard) {
                     git.reset(ResetType.HARD);
                     sender.sendMessage("§cHard reset performed.");
@@ -46,8 +48,7 @@ public class GitResetSubcommand implements SubcommandExecutor {
                     sender.sendMessage("§aReset staged changes.");
                 }
             } catch (Exception e) {
-                sender.sendMessage("§cGit reset failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git reset failed", e);
+                GitCommandErrors.report(plugin, sender, "reset", e);
             }
         });
     }

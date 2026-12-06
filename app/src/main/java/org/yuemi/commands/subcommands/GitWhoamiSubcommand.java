@@ -2,10 +2,9 @@ package org.yuemi.commands.subcommands;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitCredentialDatabaseManager;
-
-import java.util.logging.Level;
 
 public class GitWhoamiSubcommand implements SubcommandExecutor {
 
@@ -28,8 +27,7 @@ public class GitWhoamiSubcommand implements SubcommandExecutor {
                     sender.sendMessage("§eNo Git credentials saved.");
                 }
             } catch (Exception e) {
-                sender.sendMessage("§cError fetching credentials: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git whoami error", e);
+                GitCommandErrors.report(plugin, sender, "whoami", e);
             }
         });
     }

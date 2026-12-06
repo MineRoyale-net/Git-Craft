@@ -4,6 +4,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.eclipse.jgit.api.Status;
+import org.yuemi.commands.GitCommandErrors;
 import org.yuemi.commands.SubcommandExecutor;
 import org.yuemi.git.GitManager;
 
@@ -30,8 +31,9 @@ public class GitStatusSubcommand implements SubcommandExecutor {
                     repoFolder = new File(arg.substring("--path=".length()));
                 }
             }
+            File selectedRepo = repoFolder;
 
-            try (GitManager git = new GitManager(repoFolder)) {
+            try (GitManager git = new GitManager(selectedRepo)) {
                 Status status = git.getStatus();
                 sender.sendMessage("§aOn branch §f" + git.getCurrentBranch());
 
@@ -56,8 +58,7 @@ public class GitStatusSubcommand implements SubcommandExecutor {
                     changes.forEach(sender::sendMessage);
                 }
             } catch (Exception e) {
-                sender.sendMessage("§cGit status failed: " + e.getMessage());
-                plugin.getLogger().log(Level.WARNING, "Git status failed", e);
+                GitCommandErrors.report(plugin, sender, "status", e);
             }
         });
     }
